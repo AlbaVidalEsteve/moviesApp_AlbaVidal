@@ -18,6 +18,8 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
+  final SearchController1 _controller = Get.find<SearchController1>();
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -59,11 +61,8 @@ class _SearchScreenState extends State<SearchScreen> {
               height: 40,
             ),
             SearchBox(
-              onSumbit: () {
-                String search =
-                    Get.find<SearchController1>().searchController.text;
-                Get.find<SearchController1>().searchController.text = '';
-                Get.find<SearchController1>().search(search);
+              onSumbit: () {                
+                _controller.search();
                 FocusManager.instance.primaryFocus?.unfocus();
               },
             ),
@@ -71,11 +70,11 @@ class _SearchScreenState extends State<SearchScreen> {
               height: 34,
             ),
             Obx(
-              (() => Get.find<SearchController1>().isLoading.value
+              (() =>_controller.isLoading.value
                   ? const CircularProgressIndicator()
-                  : Get.find<SearchController1>().foundedMovies.isEmpty
+                  : _controller.foundedMovies.isEmpty
                       ? SizedBox(
-                          width: Get.width / 1.5,
+                          width: Get.width,
                           child: Column(
                             children: [
                               const SizedBox(
@@ -117,14 +116,13 @@ class _SearchScreenState extends State<SearchScreen> {
                         )
                       : ListView.separated(
                           itemCount:
-                              Get.find<SearchController1>().foundedMovies.length,
+                              _controller.foundedMovies.length,
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: 24),
                           itemBuilder: (_, index) {
-                            Movie movie = Get.find<SearchController1>()
-                                .foundedMovies[index];
+                            Movie movie = _controller.foundedMovies[index];
                             return GestureDetector(
                               onTap: () => Get.to(DetailsScreen(movie: movie)),
                               child: Row(
@@ -142,7 +140,6 @@ class _SearchScreenState extends State<SearchScreen> {
                                         size: 120,
                                       ),
                                       loadingBuilder: (_, __, ___) {
-                                        // ignore: no_wildcard_variable_uses
                                         if (___ == null) return __;
                                         return const FadeShimmer(
                                           width: 120,

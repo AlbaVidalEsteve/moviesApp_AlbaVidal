@@ -5,10 +5,11 @@ import 'package:get/get.dart';
 import 'package:movies/api/api.dart';
 import 'package:movies/api/api_service.dart';
 import 'package:movies/controllers/movies_controller.dart';
-
+import 'package:movies/models/actor.dart';
 import 'package:movies/models/movie.dart';
 import 'package:movies/models/review.dart';
 import 'package:movies/utils/utils.dart';
+import 'package:movies/screens/actor_details_screen.dart';
 
 class DetailsScreen extends StatelessWidget {
   const DetailsScreen({
@@ -32,7 +33,7 @@ class DetailsScreen extends StatelessWidget {
                   children: [
                     IconButton(
                       tooltip: 'Back to home',
-                      onPressed: () => Get.back(),
+                      onPressed: () => Navigator.of(context).pop(),
                       icon: const Icon(
                         Icons.arrow_back_ios,
                         color: Colors.white,
@@ -51,7 +52,6 @@ class DetailsScreen extends StatelessWidget {
                       child: IconButton(
                         onPressed: () {
                           Get.find<MoviesController>().addToWatchList(movie);
-                        
                         },
                         icon: Obx(
                           () =>
@@ -90,7 +90,6 @@ class DetailsScreen extends StatelessWidget {
                         height: 250,
                         fit: BoxFit.cover,
                         loadingBuilder: (_, __, ___) {
-                          // ignore: no_wildcard_variable_uses
                           if (___ == null) return __;
                           return FadeShimmer(
                             width: Get.width,
@@ -120,7 +119,6 @@ class DetailsScreen extends StatelessWidget {
                             height: 140,
                             fit: BoxFit.cover,
                             loadingBuilder: (_, __, ___) {
-                              // ignore: no_wildcard_variable_uses
                               if (___ == null) return __;
                               return const FadeShimmer(
                                 width: 110,
@@ -283,7 +281,6 @@ class DetailsScreen extends StatelessWidget {
                                                     'assets/avatar.svg',
                                                     height: 50,
                                                     width: 50,
-                                                    // fit: BoxFit.cover,
                                                   ),
                                                   const SizedBox(
                                                     height: 15,
@@ -318,13 +315,15 @@ class DetailsScreen extends StatelessWidget {
                                                   ),
                                                   SizedBox(
                                                     width: 245,
-                                                    child: Text(snapshot
-                                                        .data![index].comment,
-                                                        style: const TextStyle(
-                                                          fontSize: 8,
-                                                          fontWeight:
+                                                    child: Text(
+                                                      snapshot
+                                                          .data![index].comment,
+                                                      style: const TextStyle(
+                                                        fontSize: 8,
+                                                        fontWeight:
                                                             FontWeight.w400,
-                                                    ),),
+                                                      ),
+                                                    ),
                                                   ),
                                                 ],
                                               ),
@@ -339,7 +338,95 @@ class DetailsScreen extends StatelessWidget {
                               }
                             },
                           ),
-                          Container(),
+                          FutureBuilder<List<Actor>?>(
+                            future: ApiService.getMovieCast(movie.id),
+                            builder: (_, snapshot) {
+                              if (snapshot.hasData) {
+                                final castWithImage = snapshot.data!
+                                    .where(
+                                        (actor) => actor.profilePath.isNotEmpty)
+                                    .toList();
+
+                                return castWithImage.isEmpty
+                                    ? const Center(
+                                        child: Text('No cast info available'))
+                                    : GridView.builder(
+                                        padding: const EdgeInsets.only(top: 20),
+                                        gridDelegate:
+                                            const SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: 3,
+                                          mainAxisSpacing: 10,
+                                          crossAxisSpacing: 10,
+                                          childAspectRatio: 0.7,
+                                        ),
+                                        itemCount: castWithImage.length,
+                                        itemBuilder: (_, index) {
+                                          final actor = castWithImage[index];
+                                          return GestureDetector(
+                                            onTap: () => Get.to(() =>
+                                                ActorDetailsScreen(
+                                                    actor: actor)),
+                                            child: Column(
+                                              children: [
+                                                Expanded(
+                                                  child: ClipOval(
+                                                    child: AspectRatio(
+                                                      aspectRatio:
+                                                          1, 
+                                                      child: Image.network(
+                                                        'https://image.tmdb.org/t/p/w500/${actor.profilePath}',
+                                                        fit: BoxFit.cover,
+                                                        loadingBuilder: (_,
+                                                            child, progress) {
+                                                          if (progress == null)
+                                                            return child;
+                                                          return const FadeShimmer(
+                                                            width: 80,
+                                                            height: 80,
+                                                            highlightColor:
+                                                                Color(
+                                                                    0xff22272f),
+                                                            baseColor: Color(
+                                                                0xff20252d),
+                                                          );
+                                                        },
+                                                        errorBuilder:
+                                                            (_, __, ___) =>
+                                                                Container(
+                                                          color:
+                                                              Colors.grey[900],
+                                                          child: const Icon(
+                                                              Icons.person,
+                                                              color:
+                                                                  Colors.white),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                Text(
+                                                  actor.name,
+                                                  maxLines: 2,
+                                                  textAlign: TextAlign.center,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w400,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          );
+                                        },
+                                      );
+                              } else {
+                                return const Center(
+                                    child: CircularProgressIndicator());
+                              }
+                            },
+                          ),
                         ]),
                       ),
                     ],
